@@ -1,0 +1,164 @@
+<div class="card-header px-3 py-3">
+    {% if fsc.sinUrlBase %}
+        <div class="alert alert-warning py-2 small">
+            <i class="fas fa-exclamation-circle mr-1"></i>{{ trans('sagebancosjustificantes-falta-url-base') }}
+            <a href="{{ constant('FS_ROUTE') }}/EditSettings?activetab=EditSettingsSageBancosJustificantes" class="alert-link ml-1">{{ trans('sagebancosjustificantes-ajustes') }}</a>
+        </div>
+    {% endif %}
+
+    <div class="row">
+        {# Subida y «Procesar ahora» #}
+        <div class="col-12 col-lg-6 mb-2">
+            {% set mbFichero = (fsc.limites.bytesFichero / 1048576)|round(0, 'floor') %}
+            {% set mbTotal = (fsc.limites.bytesTotal / 1048576)|round(0, 'floor') %}
+            <form method="post" enctype="multipart/form-data" action="{{ constant('FS_ROUTE') }}/ListJustificante" id="sbj-subida"
+                  data-max-ficheros="{{ fsc.limites.ficheros }}" data-max-fichero="{{ fsc.limites.bytesFichero }}" data-max-total="{{ fsc.limites.bytesTotal }}"
+                  data-msg-n="{{ trans('sagebancosjustificantes-n-ficheros')|e('html_attr') }}"
+                  data-msg-ficheros="{{ trans('sagebancosjustificantes-limite-ficheros', {'%n%': fsc.limites.ficheros})|e('html_attr') }}"
+                  data-msg-fichero="{{ trans('sagebancosjustificantes-limite-fichero', {'%mb%': mbFichero})|e('html_attr') }}"
+                  data-msg-total="{{ trans('sagebancosjustificantes-limite-total', {'%mb%': mbTotal})|e('html_attr') }}">
+                {{ formToken() }}
+                <input type="hidden" name="action" value="subir">
+                <div class="input-group input-group-sm">
+                    <div class="custom-file">
+                        <input type="file" class="custom-file-input" name="files[]" id="ficheros-justificantes" multiple required
+                               accept=".pdf,.png,.jpg,.jpeg,.webp,.gif">
+                        <label class="custom-file-label" for="ficheros-justificantes">{{ trans('sagebancosjustificantes-elige-ficheros') }}</label>
+                    </div>
+                    <div class="input-group-append">
+                        <button type="submit" class="btn btn-primary btn-spin-action">
+                            <i class="fas fa-upload mr-1"></i>{{ trans('sagebancosjustificantes-subir') }}
+                        </button>
+                    </div>
+                </div>
+                <small class="text-muted d-block">
+                    {{ trans('sagebancosjustificantes-limites-subida', {'%n%': fsc.limites.ficheros, '%mb%': mbFichero, '%total%': mbTotal}) }}
+                </small>
+                <small class="text-warning d-none" id="sbj-limite-error"></small>
+            </form>
+            <div class="mt-2">
+                <form method="post" class="d-inline-block" action="{{ constant('FS_ROUTE') }}/ListJustificante">
+                    {{ formToken() }}
+                    <input type="hidden" name="action" value="procesar">
+                    <button type="submit" class="btn btn-sm btn-outline-primary btn-spin-action" title="{{ trans('sagebancosjustificantes-procesar-ayuda')|e('html_attr') }}">
+                        <i class="fas fa-play mr-1"></i>{{ trans('sagebancosjustificantes-procesar') }}
+                    </button>
+                </form>
+                <form method="post" class="d-inline-block ml-1" action="{{ constant('FS_ROUTE') }}/ListJustificante">
+                    {{ formToken() }}
+                    <input type="hidden" name="action" value="comprobar">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary btn-spin-action" title="{{ trans('sagebancosjustificantes-comprobar-ayuda')|e('html_attr') }}">
+                        <i class="fas fa-sync-alt mr-1"></i>{{ trans('sagebancosjustificantes-comprobar') }}
+                    </button>
+                </form>
+                {% if fsc.resultadoAccion is not null %}
+                    <span class="small text-muted ml-2">
+                        {{ trans('sagebancosjustificantes-resultado-procesar', {
+                            '%leidos%': fsc.resultadoAccion.lectura.leidos,
+                            '%fallidos%': fsc.resultadoAccion.lectura.fallidos,
+                            '%buscadas%': fsc.resultadoAccion.busqueda.buscadas,
+                            '%enlazadas%': fsc.resultadoAccion.busqueda.enlazadas
+                        }) }}
+                    </span>
+                {% endif %}
+                {% if fsc.resultadoVigilante is not null and not fsc.resultadoVigilante.ocupada %}
+                    <span class="small text-muted ml-2">
+                        {{ trans('sagebancosjustificantes-resultado-comprobar', {
+                            '%revisadas%': fsc.resultadoVigilante.revisadas,
+                            '%desenlazadas%': fsc.resultadoVigilante.desenlazadas,
+                            '%actualizadas%': fsc.resultadoVigilante.actualizadas,
+                            '%reparadas%': fsc.resultadoVigilante.reparadas
+                        }) }}
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        {# Contadores por estado #}
+        <div class="col-12 col-lg-6 mb-2 text-lg-right">
+            {% for e in fsc.estados() %}
+                {% set n = fsc.contadores[e] ?? 0 %}
+                <a href="{{ constant('FS_ROUTE') }}/ListJustificante?estado={{ e }}&amp;desde="
+                   class="btn btn-sm mb-1 {{ fsc.estado == e ? 'btn-secondary' : 'btn-light' }}">
+                    <i class="{{ fsc.iconoEstado(e) }} mr-1"></i>{{ trans(fsc.etiquetaEstado(e)) }}
+                    <span class="badge badge-pill badge-{{ n > 0 ? fsc.colorEstado(e) : 'secondary' }} ml-1">{{ n }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <form method="post" action="{{ constant('FS_ROUTE') }}/ListJustificante">
+        <div class="form-row align-items-center">
+            <div class="col-md-4 col-12 mb-1">
+                <input type="text" class="form-control form-control-sm" name="busqueda" value="{{ fsc.busqueda }}"
+                       placeholder="{{ trans('sagebancosjustificantes-busqueda-ayuda') }}">
+            </div>
+            <div class="col-md-2 col-6 mb-1">
+                <select class="custom-select custom-select-sm" name="estado">
+                    <option value="">{{ trans('sagebancosjustificantes-no-borrados') }}</option>
+                    {% for e in fsc.estados() %}
+                        <option value="{{ e }}" {{ fsc.estado == e ? 'selected' : '' }}>{{ trans(fsc.etiquetaEstado(e)) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 col-6 mb-1">
+                <input type="date" class="form-control form-control-sm" name="desde" value="{{ fsc.desde }}" title="{{ trans('sagebancosjustificantes-subido-desde')|e('html_attr') }}">
+            </div>
+            <div class="col-md-2 col-6 mb-1">
+                <input type="date" class="form-control form-control-sm" name="hasta" value="{{ fsc.hasta }}" title="{{ trans('sagebancosjustificantes-subido-hasta')|e('html_attr') }}">
+            </div>
+            <div class="col-md-2 col-6 mb-1 d-flex">
+                <button type="submit" class="btn btn-primary btn-sm flex-fill mr-1"><i class="fas fa-search mr-1"></i>{{ trans('search') }}</button>
+                <a href="{{ constant('FS_ROUTE') }}/ListJustificante" class="btn btn-{{ fsc.filter ? 'warning' : 'secondary' }} btn-sm" title="{{ trans('sagebancosjustificantes-quitar-filtros')|e('html_attr') }}">
+                    <i class="fas fa-undo"></i>
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Los límites de PHP, comprobados antes de enviar: pasados, PHP descarta ficheros
+    // o el envío entero sin avisar.
+    function sbjErrorSubida(form, files) {
+        var max = parseInt(form.dataset.maxFicheros, 10) || 0;
+        var maxFichero = parseInt(form.dataset.maxFichero, 10) || 0;
+        var maxTotal = parseInt(form.dataset.maxTotal, 10) || 0;
+        var total = 0, grandes = [];
+        for (var i = 0; i < files.length; i++) {
+            total += files[i].size;
+            if (maxFichero > 0 && files[i].size > maxFichero) {
+                grandes.push(files[i].name);
+            }
+        }
+        if (max > 0 && files.length > max) {
+            return form.dataset.msgFicheros;
+        }
+        if (grandes.length > 0) {
+            return form.dataset.msgFichero + ': ' + grandes.join(', ');
+        }
+        // Un margen para el resto del formulario y las cabeceras de cada fichero.
+        if (maxTotal > 0 && total + 64 * 1024 > maxTotal) {
+            return form.dataset.msgTotal;
+        }
+        return '';
+    }
+
+    $(document).on('change', '.custom-file-input', function () {
+        var n = this.files ? this.files.length : 0;
+        var form = document.getElementById('sbj-subida');
+        $(this).next('.custom-file-label').text(n === 1 ? this.files[0].name : form.dataset.msgN.replace('%n%', n));
+        var error = n > 0 ? sbjErrorSubida(form, this.files) : '';
+        var aviso = document.getElementById('sbj-limite-error');
+        aviso.textContent = error;
+        aviso.classList.toggle('d-none', error === '');
+        form.querySelector('button[type="submit"]').disabled = error !== '';
+    });
+
+    $(document).on('submit', '#sbj-subida', function (e) {
+        var input = document.getElementById('ficheros-justificantes');
+        if (input.files && sbjErrorSubida(this, input.files) !== '') {
+            e.preventDefault();
+        }
+    });
+</script>

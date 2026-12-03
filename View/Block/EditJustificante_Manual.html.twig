@@ -1,0 +1,86 @@
+{# Elegir a mano las líneas de banco de una operación (pueden ser de asientos distintos). Recibe «o». #}
+{% set objetivo = (o.sentido == 'abono' ? 1 : -1) * o.importe %}
+{% set urlManual = constant('FS_ROUTE') ~ '/EditJustificante?code=' ~ fsc.justificante.id ~ '&manual=' ~ o.id %}
+<div class="border rounded mt-2 p-2 sbj-manual">
+    <div class="d-flex justify-content-between align-items-center small mb-1">
+        <span class="text-muted">
+            {{ trans('sagebancosjustificantes-triar-ayuda') }}
+            <span class="text-nowrap">
+                ±
+                {% for d in [3, 7, 15, 31] %}
+                    {% if d == fsc.manualDias %}<strong>{{ d }}</strong>{% else %}<a href="{{ urlManual }}&dias={{ d }}#op-{{ o.id }}">{{ d }}</a>{% endif %}
+                {% endfor %}
+                {{ trans('sagebancosjustificantes-dias') }}
+            </span>
+        </span>
+        <a href="{{ constant('FS_ROUTE') }}/EditJustificante?code={{ fsc.justificante.id }}#op-{{ o.id }}" class="text-secondary ml-2" title="{{ trans('close')|e('html_attr') }}"><i class="fas fa-times"></i></a>
+    </div>
+    <div class="small text-muted mb-2">
+        <i class="fas fa-info-circle mr-1"></i>{{ trans('sagebancosjustificantes-manual-nota') }}
+    </div>
+
+    {% if fsc.manualLineas is empty %}
+        <div class="small text-muted">{{ trans('sagebancosjustificantes-manual-sin-lineas') }}</div>
+    {% else %}
+        <form method="post" class="mb-0 sbj-manual-form" data-objetivo="{{ objetivo|number_format(2, '.', '') }}"
+              data-no-cuadra="{{ trans('sagebancosjustificantes-manual-no-cuadra')|e('html_attr') }}">
+            {{ formToken() }}
+            <input type="hidden" name="action" value="enlazar-manual">
+            <input type="hidden" name="idoperacion" value="{{ o.id }}">
+            <table class="table table-sm table-hover small mb-1">
+                <tbody>
+                {% for l in fsc.manualLineas %}
+                    {% set enlazada = l.documento == 'enlazada' %}
+                    <tr class="{{ enlazada ? 'text-muted' : '' }}">
+                        <td class="text-center" style="width: 1.5rem;">
+                            <input type="checkbox" name="movposiciones[]" value="{{ l.MovPosicion }}" data-neto="{{ l._neto|number_format(2, '.', '') }}" {{ enlazada ? 'disabled' : '' }}>
+                        </td>
+                        <td class="text-nowrap">{{ l.Fecha|date('d-m-Y') }}</td>
+                        <td class="text-nowrap">{{ l.Ejercicio }}/{{ l.Asiento }}</td>
+                        <td><div class="sbj-plegado" title="{{ trans('sagebancosjustificantes-desplegar')|e('html_attr') }}">{{ l.Comentario }}</div></td>
+                        <td class="text-right text-nowrap">{{ l._neto|number_format(2, ',', '.') }}</td>
+                        <td class="text-center text-nowrap" style="width: 1.5rem;">
+                            {% if enlazada %}<i class="fas fa-link" title="{{ trans('sagebancosjustificantes-linea-ya-enlazada')|e('html_attr') }}"></i>
+                            {% elseif l.documento == 'ajeno' %}<i class="fas fa-paperclip text-secondary" title="{{ trans('sagebancosjustificantes-con-documento-otro')|e('html_attr') }}"></i>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="small">
+                    {{ trans('sagebancosjustificantes-marcado') }}: <strong class="sbj-manual-suma">0,00</strong>
+                    <span class="text-muted">/ {{ objetivo|number_format(2, ',', '.') }}</span>
+                </span>
+                <button type="submit" class="btn btn-sm btn-success sbj-manual-enlazar" disabled>
+                    <i class="fas fa-link mr-1"></i>{{ trans('sagebancosjustificantes-enlazar-marcadas') }}
+                </button>
+            </div>
+        </form>
+        <script>
+            // Suma de las marcadas; si no cuadra con el justificante, se pregunta antes de enlazar.
+            $(function () {
+                var form = document.querySelector('.sbj-manual-form');
+                var objetivo = parseFloat(form.dataset.objetivo);
+                var formato = function (n) {
+                    var partes = Math.abs(n).toFixed(2).split('.');
+                    return (n < 0 ? '-' : '') + partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + partes[1];
+                };
+                $(form).on('change', 'input[type=checkbox]', function () {
+                    var suma = 0, marcadas = 0;
+                    form.querySelectorAll('input[type=checkbox]:checked').forEach(function (c) {
+                        suma += parseFloat(c.dataset.neto);
+                        marcadas++;
+                    });
+                    form.querySelector('.sbj-manual-suma').textContent = formato(suma);
+                    form.querySelector('.sbj-manual-enlazar').disabled = marcadas === 0;
+                    if (marcadas > 0 && Math.abs(suma - objetivo) > 0.005) {
+                        form.dataset.confirmar = form.dataset.noCuadra.replace('%suma%', formato(suma)).replace('%importe%', formato(objetivo));
+                    } else {
+                        delete form.dataset.confirmar;
+                    }
+                });
+            });
+        </script>
+    {% endif %}
+</div>

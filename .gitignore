@@ -1,0 +1,33 @@
+/node_modules/
+.DS_Store
+# Notas de trabajo locales: no se suben a GitHub.
+/TODO.md
+.htaccess
+package-lock.json
+*.cache
+*.lock
+# El plugin se distribuye «descarga y listo»: se sube el vendor entero y el
+# composer.lock para que producción no tenga que ejecutar composer. Aquí el vendor
+# solo lleva PHPUnit (dev): en runtime no hace falta nada que no venga de
+# SageAICore.
+!composer.lock
+
+# eclipse
+.buildpath
+.project
+.settings
+
+# netbeans
+/nbproject/
+
+# phpstorm
+/.idea/
+
+# vscode
+.vscode
+*.code-workspace
+
+# phpunit
+/.phpunit.cache
+.phpunit.result.cache
+phpunit.xml.dist

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table>
+    <column>
+        <name>id</name>
+        <type>serial</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>creationdate</name>
+        <type>timestamp</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>CodigoEmpresa</name>
+        <type>integer</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>estado</name>
+        <type>character varying(20)</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>iddoc</name>
+        <type>integer</type>
+    </column>
+    <column>
+        <name>hash</name>
+        <type>character varying(64)</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>nombre_fichero</name>
+        <type>character varying(255)</type>
+    </column>
+    <column>
+        <name>nick</name>
+        <type>character varying(50)</type>
+    </column>
+    <column>
+        <name>banco</name>
+        <type>character varying(100)</type>
+    </column>
+    <column>
+        <name>fecha</name>
+        <type>date</type>
+    </column>
+    <column>
+        <name>total</name>
+        <type>double precision</type>
+        <default>0</default>
+    </column>
+    <column>
+        <name>operaciones</name>
+        <type>integer</type>
+        <default>0</default>
+    </column>
+    <column>
+        <name>confianza</name>
+        <type>double precision</type>
+        <default>0</default>
+    </column>
+    <column>
+        <name>escaneado</name>
+        <type>boolean</type>
+        <default>false</default>
+    </column>
+    <column>
+        <name>datos</name>
+        <type>longtext</type>
+    </column>
+    <column>
+        <name>avisos</name>
+        <type>longtext</type>
+    </column>
+    <column>
+        <name>idextraccion</name>
+        <type>integer</type>
+    </column>
+    <column>
+        <name>error_extraccion</name>
+        <type>text</type>
+    </column>
+    <column>
+        <name>intentos_extraccion</name>
+        <type>integer</type>
+        <default>0</default>
+    </column>
+    <column>
+        <name>ruta_sage</name>
+        <type>character varying(255)</type>
+    </column>
+    <constraint>
+        <name>sagebancosjustificantes_justificantes_pkey</name>
+        <type>PRIMARY KEY (id)</type>
+    </constraint>
+    <constraint>
+        <name>sagebancosjustificantes_justificantes_hash_uniq</name>
+        <type>UNIQUE (CodigoEmpresa, hash)</type>
+    </constraint>
+</table>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<view>
+    <columns>
+        <group name="archivo" title="sagebancosjustificantes-ajustes-archivo" icon="fas fa-folder-open" numcolumns="12">
+            <column name="name" display="none" order="0">
+                <widget type="text" fieldname="name" readonly="true" required="true"/>
+            </column>
+            <column name="sagebancosjustificantes-url-base" order="120" numcolumns="12" description="sagebancosjustificantes-url-base-desc">
+                <widget type="text" fieldname="url_base" icon="fas fa-globe"/>
+            </column>
+        </group>
+        <group name="enlace" title="sagebancosjustificantes-ajustes-enlace" icon="fas fa-link" numcolumns="12">
+            <column name="sagebancosjustificantes-enlace-automatico" order="200" numcolumns="3" description="sagebancosjustificantes-enlace-automatico-desc">
+                <widget type="checkbox" fieldname="enlace_automatico"/>
+            </column>
+            <column name="sagebancosjustificantes-dias-margen" order="210" numcolumns="3" description="sagebancosjustificantes-dias-margen-desc">
+                <widget type="number" fieldname="dias_margen" decimal="0" min="0" max="15" icon="fas fa-calendar"/>
+            </column>
+            <column name="sagebancosjustificantes-dias-automatico" order="220" numcolumns="3" description="sagebancosjustificantes-dias-automatico-desc">
+                <widget type="number" fieldname="dias_automatico" decimal="0" min="0" max="15" icon="fas fa-calendar-check"/>
+            </column>
+        </group>
+    </columns>
+</view>

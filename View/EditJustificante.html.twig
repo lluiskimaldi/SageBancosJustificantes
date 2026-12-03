@@ -1,0 +1,90 @@
+{% set j = fsc.justificante %}
+{% if j is null %}
+    <div class="container-fluid pt-3">
+        <div class="alert alert-warning">{{ trans('sagebancosjustificantes-no-encontrado') }}</div>
+        <a href="{{ constant('FS_ROUTE') }}/ListJustificante" class="btn btn-secondary btn-sm" onclick="generatebreadcrumb()">
+            <i class="fas fa-arrow-left mr-1"></i>{{ trans('sagebancosjustificantes-justificantes') }}
+        </a>
+    </div>
+{% else %}
+<style>
+    .sbj-pdf { height: calc(100vh - 150px); }
+    .sbj-panel { max-height: calc(100vh - 150px); overflow-y: auto; }
+    .sbj-candidatos td { vertical-align: middle; }
+    .sbj-plegado { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; cursor: pointer; }
+    .sbj-plegado.abierto { white-space: normal; }
+</style>
+
+<div class="container-fluid">
+    {# Cabecera en dos líneas: el fichero; estado, banco y quién lo subió #}
+    <div class="d-flex align-items-start justify-content-between pt-2 pb-1">
+        <div class="text-truncate">
+            <div class="h6 mb-0 text-truncate">{{ j.nombre_fichero }}</div>
+            <div class="small text-muted">
+                <i class="fas fa-circle text-{{ fsc.colorEstado(j.estado) }} mr-1" style="font-size: .6rem;"></i>{{ trans(fsc.etiquetaEstado(j.estado)) }}
+                {% if j.banco %} · {{ j.banco }}{% endif %}
+                · {{ j.nick }}, {{ j.creationdate|date('d-m-Y H:i') }}
+            </div>
+        </div>
+        <a href="{{ constant('FS_ROUTE') }}/ListJustificante" class="btn btn-sm btn-outline-secondary ml-2" onclick="generatebreadcrumb()" title="{{ trans('sagebancosjustificantes-justificantes')|e('html_attr') }}">
+            <i class="fas fa-list"></i>
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7 p-1">
+            {% if fsc.urlPdf and fsc.esPdf %}
+                <embed src="{{ fsc.urlPdf }}" type="application/pdf" width="100%" class="sbj-pdf border rounded">
+            {% elseif fsc.urlPdf %}
+                <div class="overflow-auto sbj-pdf border rounded"><img src="{{ fsc.urlPdf }}" class="img-fluid" alt="{{ j.nombre_fichero }}"></div>
+            {% else %}
+                <div class="alert alert-info mt-2">{{ trans('sagebancosjustificantes-sin-fichero') }}</div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-5 p-1 sbj-panel">
+            {% if j.estado == 'SUBIDO' %}
+                <div class="alert alert-light border small">
+                    <i class="fas fa-hourglass-half mr-1"></i>{{ trans('sagebancosjustificantes-por-leer') }}
+                    {% if j.error_extraccion %}<div class="text-muted mt-1">{{ j.error_extraccion }}</div>{% endif %}
+                </div>
+            {% endif %}
+
+            {% for o in fsc.operaciones %}
+                {% include '/Block/EditJustificante_Operacion.html.twig' %}
+            {% endfor %}
+
+            {% include '/Block/EditJustificante_Acordeon.html.twig' %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // Confirmación con bootbox para los formularios con data-confirmar.
+    $(document).on('submit', 'form[data-confirmar]', function (e) {
+        var form = this;
+        if (form.dataset.confirmado === '1') {
+            return true;
+        }
+        e.preventDefault();
+        bootbox.confirm({
+            title: form.dataset.titulo || '',
+            message: form.dataset.confirmar,
+            closeButton: false,
+            buttons: {
+                cancel: {label: '<i class="fas fa-times"></i> {{ trans('cancel')|e('js') }}'},
+                confirm: {label: '<i class="fas fa-check"></i> {{ trans('accept')|e('js') }}', className: form.dataset.clase || 'btn-primary'}
+            },
+            callback: function (ok) {
+                if (ok) {
+                    form.dataset.confirmado = '1';
+                    $(form).trigger('submit');
+                }
+            }
+        });
+    });
+    $(document).on('click', '.sbj-plegado', function () {
+        $(this).toggleClass('abierto');
+    });
+</script>
+{% endif %}

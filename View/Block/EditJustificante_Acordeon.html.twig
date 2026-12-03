@@ -1,0 +1,102 @@
+{# Lo que no hace falta para enlazar, plegado: avisos de la lectura, acciones e historial. #}
+{% set j = fsc.justificante %}
+<div class="accordion mt-2" id="sbj-acordeon">
+    {% if fsc.avisos is not empty %}
+        <div class="card">
+            <div class="card-header py-1 px-2">
+                <button class="btn btn-link btn-sm text-body p-0" type="button" data-toggle="collapse" data-target="#sbj-avisos">
+                    <i class="fas fa-info-circle mr-1 text-secondary"></i>{{ trans('sagebancosjustificantes-avisos-lectura') }} ({{ fsc.avisos|length }})
+                </button>
+            </div>
+            <div id="sbj-avisos" class="collapse" data-parent="#sbj-acordeon">
+                <ul class="list-unstyled small p-2 mb-0">
+                    {% for a in fsc.avisos %}
+                        <li><i class="fas fa-circle mr-1 {{ a.nivel == 'peligro' ? 'text-warning' : 'text-muted' }}" style="font-size: .5rem;"></i>{{ a.text }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header py-1 px-2">
+            <button class="btn btn-link btn-sm text-body p-0" type="button" data-toggle="collapse" data-target="#sbj-acciones">
+                <i class="fas fa-cog mr-1 text-secondary"></i>{{ trans('sagebancosjustificantes-acciones') }}
+            </button>
+        </div>
+        <div id="sbj-acciones" class="collapse" data-parent="#sbj-acordeon">
+            <div class="p-2 d-flex flex-wrap">
+                {% if j.estado != 'BORRADO' %}
+                    <form method="post" class="mb-1 mr-1">
+                        {{ formToken() }}
+                        <input type="hidden" name="action" value="releer">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary btn-spin-action" title="{{ trans('sagebancosjustificantes-releer-ayuda')|e('html_attr') }}">
+                            <i class="fas fa-redo mr-1"></i>{{ trans('sagebancosjustificantes-releer') }}
+                        </button>
+                    </form>
+                    <form method="post" class="mb-1 mr-1" data-confirmar="{{ trans('sagebancosjustificantes-releer-forzar-confirmar')|e('html_attr') }}">
+                        {{ formToken() }}
+                        <input type="hidden" name="action" value="releer">
+                        <input type="hidden" name="forzar" value="1">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary btn-spin-action"><i class="fas fa-brain mr-1"></i>{{ trans('sagebancosjustificantes-releer-forzar') }}</button>
+                    </form>
+                {% endif %}
+                {% if j.estado in ['SUBIDO', 'PENDIENTE', 'ENLAZADO'] %}
+                    {% set confirmar = fsc.lineasEnlazadas > 0
+                        ? trans('sagebancosjustificantes-borrar-desenlazar-confirmar', {'%n%': fsc.lineasEnlazadas})
+                        : trans('sagebancosjustificantes-borrar-confirmar') %}
+                    <form method="post" class="mb-1 mr-1" data-confirmar="{{ confirmar|e('html_attr') }}" data-clase="btn-warning">
+                        {{ formToken() }}
+                        <input type="hidden" name="action" value="borrar">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-trash mr-1"></i>{{ trans('sagebancosjustificantes-borrar') }}</button>
+                    </form>
+                {% endif %}
+                {% if j.estado == 'BORRADO' %}
+                    <form method="post" class="mb-1 mr-1">
+                        {{ formToken() }}
+                        <input type="hidden" name="action" value="recuperar">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-undo mr-1"></i>{{ trans('sagebancosjustificantes-recuperar') }}</button>
+                    </form>
+                {% endif %}
+            </div>
+            {% set doc = j.doc() %}
+            {% if doc %}
+                <div class="small text-muted px-2 text-break">{{ trans('sagebancosjustificantes-fichero-archivado') }}: {{ doc.internal_name }}</div>
+            {% endif %}
+            {% if j.ruta_sage %}
+                <div class="small text-muted px-2 pb-2 text-break">{{ trans('sagebancosjustificantes-ruta-sage') }}: {{ j.ruta_sage }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header py-1 px-2">
+            <button class="btn btn-link btn-sm text-body p-0" type="button" data-toggle="collapse" data-target="#sbj-historial">
+                <i class="fas fa-history mr-1 text-secondary"></i>{{ trans('sagebancosjustificantes-historial') }}
+            </button>
+        </div>
+        <div id="sbj-historial" class="collapse" data-parent="#sbj-acordeon">
+            <table class="table table-sm small mb-0">
+                <tbody>
+                {% for e in fsc.eventos %}
+                    {% set d = e.detalleArray() %}
+                    <tr>
+                        <td class="text-nowrap text-muted">{{ e.creationdate|date('d-m-Y H:i') }}</td>
+                        <td class="text-nowrap">{{ e.nick }}</td>
+                        <td>
+                            {{ trans('sagebancosjustificantes-evento-' ~ e.tipo|lower) }}{% if e.estado_a %}:
+                                {% if e.estado_de %}{{ trans(e.idoperacion ? fsc.etiquetaOperacion(e.estado_de) : fsc.etiquetaEstado(e.estado_de)) }} → {% endif %}{{ trans(e.idoperacion ? fsc.etiquetaOperacion(e.estado_a) : fsc.etiquetaEstado(e.estado_a)) }}
+                            {% endif %}
+                            {% if d.cambios is defined %}
+                                {% for campo, cambio in d.cambios %}<div class="text-muted">{{ trans('sagebancosjustificantes-campo-' ~ campo) }}: {{ cambio }}</div>{% endfor %}
+                            {% elseif d.resumen is defined %}<div class="text-muted">{{ d.resumen }}</div>
+                            {% elseif d.error is defined %}<div class="text-muted">{{ d.error }}</div>
+                            {% elseif d is empty and e.detalle %}<div class="text-muted">{{ e.detalle }}</div>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

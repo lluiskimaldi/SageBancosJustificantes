@@ -1,0 +1,52 @@
+<div class="card shadow mt-2">
+    <div class="card-body">
+        {% if fsc.justificantes is empty %}
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-receipt fa-2x mb-2 d-block"></i>
+                {{ trans('no-data') }}
+            </div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered table-hover datatable">
+                    <thead>
+                        <tr>
+                            <th class="text-center">{{ trans('sagebancosjustificantes-subido') }}</th>
+                            <th class="text-center">{{ trans('sagebancosjustificantes-estado') }}</th>
+                            <th class="text-center">{{ trans('sagebancosjustificantes-fichero') }}</th>
+                            <th class="text-center">{{ trans('sagebancosjustificantes-banco') }}</th>
+                            <th class="text-center">{{ trans('date') }}</th>
+                            <th class="text-center">{{ trans('sagebancosjustificantes-operaciones') }}</th>
+                            <th class="text-center">{{ trans('sagebancosjustificantes-importe') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for j in fsc.justificantes %}
+                        <tr class="clickableRow" data-href="{{ constant('FS_ROUTE') }}/EditJustificante?code={{ j.id }}" style="cursor: pointer;">
+                            <td class="text-center text-nowrap" data-order="{{ j.creationdate ? j.creationdate|date('YmdHis') : '' }}">
+                                {{ j.creationdate ? j.creationdate|date('d-m-Y H:i') : '' }}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge badge-{{ fsc.colorEstado(j.estado) }}">{{ trans(fsc.etiquetaEstado(j.estado)) }}</span>
+                                {% if j.error_extraccion %}<i class="fas fa-exclamation-circle text-muted ml-1" title="{{ j.error_extraccion|e('html_attr') }}"></i>{% endif %}
+                            </td>
+                            <td class="text-left">{{ j.nombre_fichero }}</td>
+                            <td class="text-left">{{ j.banco }}</td>
+                            <td class="text-center" data-order="{{ j.fecha ? j.fecha|date('Ymd') : '' }}">{{ j.fecha ? j.fecha|date('d-m-Y') : '' }}</td>
+                            <td class="text-center">{{ j.operaciones ?: '' }}</td>
+                            <td class="text-right text-nowrap" data-order="{{ j.total|number_format(2, '.', '') }}">
+                                {% if j.total %}{{ j.total|number_format(2, ',', '.') }} €{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    $(document).on('click', '.clickableRow', function () {
+        window.location.href = $(this).data('href');
+    });
+</script>

@@ -1,0 +1,157 @@
+{# Una operación del justificante: lo leído, y el enlace con Sage o los candidatos. Recibe «o». #}
+{% set candidatos = o.candidatosArray() %}
+<div class="card shadow-sm mb-2" id="op-{{ o.id }}">
+    <div class="card-body p-2">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <span class="text-muted small">#{{ o.orden }}</span>
+                <strong class="ml-1">{{ o.sentido == 'abono' ? '+' : '−' }}{{ o.importe|number_format(2, ',', '.') }} {{ o.divisa and o.divisa != 'EUR' ? o.divisa : '€' }}</strong>
+                <span class="text-muted ml-1">{{ o.fecha ? o.fecha|date('d-m-Y') : '' }}</span>
+            </div>
+            <span class="small"><i class="fas fa-circle text-{{ fsc.colorEstado(o.estado) }} mr-1" style="font-size: .6rem;"></i>{{ trans(fsc.etiquetaOperacion(o.estado)) }}</span>
+        </div>
+        <div class="small">
+            {{ o.contraparte_nombre ?: '—' }}
+            {% if o.tipo %}<span class="text-muted"> · {{ trans('sagebancosjustificantes-tipo-' ~ o.tipo) }}</span>{% endif %}
+        </div>
+        {% if o.concepto %}<div class="small text-muted sbj-plegado" title="{{ trans('sagebancosjustificantes-desplegar')|e('html_attr') }}">{{ o.concepto }}</div>{% endif %}
+        <div class="small text-muted">
+            <i class="fas fa-university mr-1"></i>{{ fsc.nombreCuenta(o.codigocuenta) ?: trans('sagebancosjustificantes-cuenta-sin-resolver') }}
+            {% if o.iban or o.cuenta_ultimos %}<span title="{{ trans('sagebancosjustificantes-cuenta-leida')|e('html_attr') }}"> · {{ o.iban ? fsc.iban(o.iban) : '…' ~ o.cuenta_ultimos }}</span>{% endif %}
+        </div>
+
+        {% if o.estado == 'ENLAZADA' %}
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <span class="small"><i class="fas fa-link text-success mr-1"></i>{{ o.enlace_resumen }}</span>
+                <form method="post" class="mb-0" data-confirmar="{{ trans('sagebancosjustificantes-desenlazar-confirmar')|e('html_attr') }}" data-clase="btn-warning">
+                    {{ formToken() }}
+                    <input type="hidden" name="action" value="desenlazar">
+                    <input type="hidden" name="idoperacion" value="{{ o.id }}">
+                    <button type="submit" class="btn btn-sm btn-link text-secondary p-0" title="{{ trans('sagebancosjustificantes-desenlazar')|e('html_attr') }}"><i class="fas fa-unlink"></i></button>
+                </form>
+            </div>
+
+        {% elseif o.estado == 'DESCARTADA' %}
+            <form method="post" class="mt-2 mb-0">
+                {{ formToken() }}
+                <input type="hidden" name="action" value="recuperar-operacion">
+                <input type="hidden" name="idoperacion" value="{{ o.id }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-undo mr-1"></i>{{ trans('sagebancosjustificantes-recuperar-operacion') }}</button>
+            </form>
+
+        {% elseif fsc.justificante.estado == 'BORRADO' %}
+            {# Un justificante borrado no busca ni enlaza: primero se recupera (Acciones). #}
+
+        {% else %}
+            {% if fsc.ocupadaOperacion == o.id %}
+                <form method="post" class="alert alert-light border small mt-2 mb-1 py-2">
+                    {{ formToken() }}
+                    <input type="hidden" name="action" value="enlazar">
+                    <input type="hidden" name="idoperacion" value="{{ o.id }}">
+                    <input type="hidden" name="clave" value="{{ fsc.ocupadaClave }}">
+                    <input type="hidden" name="sustituir" value="1">
+                    {{ trans('sagebancosjustificantes-ocupada-pregunta') }}
+                    <button type="submit" class="btn btn-sm btn-warning ml-1">{{ trans('sagebancosjustificantes-sustituir') }}</button>
+                </form>
+            {% endif %}
+
+            {% if candidatos is empty %}
+                <div class="small text-muted mt-2">
+                    {{ o.fecha_busqueda ? trans('sagebancosjustificantes-sin-candidatos') : trans('sagebancosjustificantes-sin-buscar') }}
+                    {% if o.fecha_busqueda %}<span title="{{ trans('sagebancosjustificantes-ultima-busqueda')|e('html_attr') }}"> · {{ o.fecha_busqueda|date('d-m-Y H:i') }}</span>{% endif %}
+                </div>
+            {% else %}
+                <table class="table table-sm table-bordered small mt-2 mb-1 sbj-candidatos">
+                    <tbody>
+                    {% for c in candidatos %}
+                        <tr>
+                            <td class="text-center text-nowrap">{{ c.fecha|date('d-m-Y') }}{% if c.dias > 0 %}<div class="text-muted">±{{ c.dias }}d</div>{% endif %}</td>
+                            <td class="text-left">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-nowrap">{% if c.tipo == 'manual' %}<i class="fas fa-tasks text-muted mr-1" title="{{ trans('sagebancosjustificantes-triar')|e('html_attr') }}"></i>{% endif %}{{ c.asientos is defined and c.asientos|length > 1 ? c.asientos|join(', ') : c.ejercicio ~ '/' ~ c.asiento }}{% if c.lineas > 1 %} · {{ c.lineas }} {{ trans('sagebancosjustificantes-lineas') }}{% endif %} <span class="text-muted">· {{ c.cuenta }}</span></span>
+                                    <strong class="text-nowrap ml-2">{{ o.sentido == 'abono' ? '+' : '−' }}{{ c.importe|number_format(2, ',', '.') }}</strong>
+                                </div>
+                                {% if c.comentario %}<div class="sbj-plegado" title="{{ trans('sagebancosjustificantes-desplegar')|e('html_attr') }}">{{ c.comentario }}</div>{% endif %}
+                                {% if c.contrapartes is not empty %}<div class="text-muted sbj-plegado" title="{{ trans('sagebancosjustificantes-desplegar')|e('html_attr') }}">{{ c.contrapartes|join(' · ') }}</div>{% endif %}
+                            </td>
+                            <td class="text-center text-nowrap">
+                                {% if c.coincide_contraparte %}<i class="fas fa-user-check text-success" title="{{ trans('sagebancosjustificantes-coincide-contraparte')|e('html_attr') }}"></i>{% endif %}
+                                {% if c.ocupada %}<i class="fas fa-paperclip text-secondary ml-1" title="{{ trans('sagebancosjustificantes-con-documento-otro')|e('html_attr') }}"></i>{% endif %}
+                            </td>
+                            <td class="text-center">
+                                <form method="post" class="mb-0">
+                                    {{ formToken() }}
+                                    <input type="hidden" name="action" value="enlazar">
+                                    <input type="hidden" name="idoperacion" value="{{ o.id }}">
+                                    <input type="hidden" name="clave" value="{{ c.clave }}">
+                                    <button type="submit" class="btn btn-sm {{ loop.first and o.decision == 'unico' ? 'btn-success' : 'btn-outline-success' }} btn-spin-action">
+                                        <i class="fas fa-link"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            <div class="d-flex mt-1">
+                <form method="post" class="mb-0 mr-1">
+                    {{ formToken() }}
+                    <input type="hidden" name="action" value="buscar">
+                    <input type="hidden" name="idoperacion" value="{{ o.id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary btn-spin-action"><i class="fas fa-search mr-1"></i>{{ trans('sagebancosjustificantes-buscar') }}</button>
+                </form>
+                <button type="button" class="btn btn-sm btn-outline-secondary mr-1" data-toggle="collapse" data-target="#corregir-{{ o.id }}">
+                    <i class="fas fa-pen mr-1"></i>{{ trans('sagebancosjustificantes-corregir') }}
+                </button>
+                {% if fsc.manualOperacion != o.id %}
+                    <a href="{{ constant('FS_ROUTE') }}/EditJustificante?code={{ fsc.justificante.id }}&manual={{ o.id }}#op-{{ o.id }}" class="btn btn-sm btn-outline-secondary mr-1" title="{{ trans('sagebancosjustificantes-triar-ayuda')|e('html_attr') }}">
+                        <i class="fas fa-tasks mr-1"></i>{{ trans('sagebancosjustificantes-triar') }}
+                    </a>
+                {% endif %}
+                <form method="post" class="mb-0 ml-auto">
+                    {{ formToken() }}
+                    <input type="hidden" name="action" value="descartar">
+                    <input type="hidden" name="idoperacion" value="{{ o.id }}">
+                    <button type="submit" class="btn btn-sm btn-link text-secondary" title="{{ trans('sagebancosjustificantes-descartar-ayuda')|e('html_attr') }}">{{ trans('sagebancosjustificantes-descartar') }}</button>
+                </form>
+            </div>
+
+            <form method="post" class="collapse mt-2" id="corregir-{{ o.id }}">
+                {{ formToken() }}
+                <input type="hidden" name="action" value="corregir">
+                <input type="hidden" name="idoperacion" value="{{ o.id }}">
+                <div class="form-row">
+                    <div class="col-5 mb-1">
+                        <input type="date" class="form-control form-control-sm" name="fecha" value="{{ o.fecha ? o.fecha|date('Y-m-d') : '' }}" required>
+                    </div>
+                    <div class="col-4 mb-1">
+                        <input type="number" step="0.01" min="0.01" class="form-control form-control-sm text-right" name="importe" value="{{ o.importe|number_format(2, '.', '') }}" required>
+                    </div>
+                    <div class="col-3 mb-1">
+                        <select class="custom-select custom-select-sm" name="sentido">
+                            <option value="cargo" {{ o.sentido == 'cargo' ? 'selected' : '' }}>{{ trans('sagebancosjustificantes-cargo') }}</option>
+                            <option value="abono" {{ o.sentido == 'abono' ? 'selected' : '' }}>{{ trans('sagebancosjustificantes-abono') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-9 mb-1">
+                        <select class="custom-select custom-select-sm" name="codigocuenta">
+                            <option value="">{{ trans('sagebancosjustificantes-todas-las-cuentas') }}</option>
+                            {% for codigo, cuenta in fsc.cuentas %}
+                                <option value="{{ codigo }}" {{ o.codigocuenta == codigo ? 'selected' : '' }}>{{ cuenta.nombre ?: codigo }} · {{ cuenta.iban }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-3 mb-1">
+                        <button type="submit" class="btn btn-sm btn-primary btn-block">{{ trans('save') }}</button>
+                    </div>
+                </div>
+            </form>
+
+            {% if fsc.manualOperacion == o.id %}
+                {% include '/Block/EditJustificante_Manual.html.twig' %}
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
